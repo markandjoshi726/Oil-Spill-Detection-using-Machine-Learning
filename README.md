@@ -1,107 +1,29 @@
-# Oil Spill Detection Using Machine Learning
+# Oil spill detection with a convolutional neural network
 
-A Convolutional Neural Network (CNN) that detects oil spills in satellite imagery to support environmental monitoring and disaster response. The model is trained on both RGB and Infrared (IR) imagery, enabling rapid, automated detection of oil spills, particularly in port environments where fast response (ideally within 30 minutes) is critical.
+[Training notebook](ML_Oil_Spill.ipynb) · [Course report](21BEC065_21BEC063_ML_REPORT.pdf)
 
-## Overview
+This coursework explores binary image classification for oil spill detection. The notebook uses a Keras convolutional network on 200 × 200 images. The report discusses broader applications including infrared imagery. The code takes one image per sample.
 
-Most oil spills are small to medium scale and occur in or near ports, where detection still relies heavily on manual visual inspection and is slow, especially at night. This project automates detection using a CNN trained on segmented RGB images and raw IR images, learning the color, texture, and thermal signatures associated with oil spills.
+## Inspect the experiment
 
-## Features
+- The directory loaders split the images into training and validation subsets using an 80/20 split.
+- Convolution and max pooling extract image features. Dropout precedes the final dense classification layers.
+- The notebook contains saved training output. The dataset, a separate test set and trained weights are not bundled.
 
-- CNN-based binary classification of oil spill vs. non-spill imagery
-- Combined RGB + IR input for richer feature extraction
-- Data augmentation to improve generalization
-- Dropout regularization to reduce overfitting
-- Training/validation accuracy and loss tracking with visualization
-- Confusion matrix evaluation on test data
+## Reproduce the training workflow
 
-## Model Architecture
+Use a fresh Jupyter kernel with TensorFlow/Keras, NumPy, Pillow and Matplotlib. The later analysis cells also use pandas, scikit-learn and seaborn.
 
-A `Sequential` Keras model with alternating feature-extraction and pooling layers, followed by fully connected layers for classification:
+1. Prepare a local image directory with one subdirectory per class. Check the labels with `training_set.class_indices`.
+2. Run the import cell. Skip the optional Layer logging, archive extraction and example image cells, which depend on the original environment.
+3. Set `base_dir` to the image directory. Run the training and validation generators, model definition, compile and callback cells in order.
+4. Use the first `model.fit` call once. Inspect `history.history` and use `model.evaluate(validation_set)` for validation. The later training and logging cells require additional variables.
 
-- **Conv2D** layers with ReLU activation for feature extraction
-- **MaxPooling2D** layers to reduce spatial dimensions and computation
-- **Dropout** layers for regularization
-- **Flatten** layer to transition to fully connected layers
-- **Dense** layers, with a **Softmax** output for class probabilities
+## Evaluation limits
 
-**Training configuration:**
-- Optimizer: Adam
-- Loss: Categorical Crossentropy
-- Metric: Categorical Accuracy
-- Callback: Early Stopping (monitors loss to prevent overfitting)
-
-## Method
-
-### Training
-
-1. RGB images are segmented to produce masks isolating oil-affected areas (ground truth labels).
-2. Segmented RGB images and raw IR images are preprocessed (pixel values rescaled to 0–1).
-3. `ImageDataGenerator` applies augmentation (rescaling, shearing, zooming, horizontal flip, width/height shifting).
-4. `flow_from_directory` loads images and splits them into training and validation sets via `validation_split`.
-5. The model is trained with backpropagation, validated each epoch, and stopped early if loss stops improving.
-
-### Inference
-
-The trained model is deployed on a low-power inference device optimized for GPU computation, enabling real-time segmentation and detection of oil spills in new imagery.
-
-## Results
-
-- Training and validation accuracy increase and stabilize after roughly 20 epochs, indicating good convergence and generalization.
-- Training and validation loss decrease steadily, with the gap between them used to monitor overfitting.
-- Confusion matrix analysis is used to assess true/false positives and negatives on the test set.
-
-## Tech Stack
-
-- Python
-- TensorFlow / Keras
-- scikit-learn (test accuracy evaluation)
-- NumPy, Matplotlib (data handling and visualization)
-
-## Getting Started
-
-### Prerequisites
-
-```bash
-pip install tensorflow scikit-learn numpy matplotlib
-```
-
-### Dataset Structure
-
-Organize your images so `flow_from_directory` can load them by class:
-
-```
-base_dir/
-├── oil_spill/
-│   ├── image1.jpg
-│   └── ...
-└── no_spill/
-    ├── image1.jpg
-    └── ...
-```
-
-### Usage
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/<your-username>/<repo-name>.git
-   cd <repo-name>
-   ```
-2. Place your dataset in `base_dir/` following the structure above.
-3. Run training:
-   ```bash
-   python train.py
-   ```
-4. Run inference on new images:
-   ```bash
-   python predict.py --image path/to/image.jpg
-   ```
+For a confusion matrix, set `shuffle=False` on the validation generator before creating it. Reset the iterator before predicting and compare predictions with `validation_set.classes` in the same order. Validation scores do not establish performance on independent scenes. The illustrative figures in the report are not verified test results.
 
 ## Authors
 
-- **Markand Joshi** — Electronics & Communication Department, Nirma University
-- **Rudra Malaviya** — Electronics & Communication Department, Nirma University
-
-## License
-
-This project is released under the MIT License. See the `LICENSE` file for details.
+- **Markand Joshi** , Electronics & Communication Department, Nirma University
+- **Rudra Malaviya** , Electronics & Communication Department, Nirma University
