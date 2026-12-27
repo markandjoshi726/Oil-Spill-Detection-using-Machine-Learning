@@ -1,107 +1,60 @@
-# Oil Spill Detection Using Machine Learning
+# Oil spill detection with a convolutional neural network
 
-A Convolutional Neural Network (CNN) that detects oil spills in satellite imagery to support environmental monitoring and disaster response. The model is trained on both RGB and Infrared (IR) imagery, enabling rapid, automated detection of oil spills, particularly in port environments where fast response (ideally within 30 minutes) is critical.
+[Original notebook](ML_Oil_Spill.ipynb) · [Course report](21BEC065_21BEC063_ML_REPORT.pdf) · [Metric audit](evaluate.py) · [New training script](train.py)
 
-## Overview
+This project explores whether a CNN can distinguish images with and without oil spills. Its most useful finding is how easily class imbalance can hide a failed classifier.
 
-Most oil spills are small to medium scale and occur in or near ports, where detection still relies heavily on manual visual inspection and is slow, especially at night. This project automates detection using a CNN trained on segmented RGB images and raw IR images, learning the color, texture, and thermal signatures associated with oil spills.
+## What the saved predictions show
 
-## Features
+The notebook's confusion matrix contains 235 samples. The model predicted class 0 for every image, matching the majority baseline at **95.74% accuracy**. It missed every class 1 example.
 
-- CNN-based binary classification of oil spill vs. non-spill imagery
-- Combined RGB + IR input for richer feature extraction
-- Data augmentation to improve generalization
-- Dropout regularization to reduce overfitting
-- Training/validation accuracy and loss tracking with visualization
-- Confusion matrix evaluation on test data
+| Actual label | Predicted 0 | Predicted 1 | Recall |
+| --- | ---: | ---: | ---: |
+| Class 0 | 225 | 0 | 100% |
+| Class 1 | 10 | 0 | 0% |
 
-## Model Architecture
+**Balanced accuracy was 50%**, the average of the two recall values. Class 1 precision is undefined because the model never predicted that class. The archived files do not establish which numeric label meant oil, so the matrix cannot establish spill recall.
 
-A `Sequential` Keras model with alternating feature-extraction and pooling layers, followed by fully connected layers for classification:
+To check the arithmetic from the saved counts, run these commands with Python 3. No dataset or third-party packages are required.
 
-- **Conv2D** layers with ReLU activation for feature extraction
-- **MaxPooling2D** layers to reduce spatial dimensions and computation
-- **Dropout** layers for regularization
-- **Flatten** layer to transition to fully connected layers
-- **Dense** layers, with a **Softmax** output for class probabilities
-
-**Training configuration:**
-- Optimizer: Adam
-- Loss: Categorical Crossentropy
-- Metric: Categorical Accuracy
-- Callback: Early Stopping (monitors loss to prevent overfitting)
-
-## Method
-
-### Training
-
-1. RGB images are segmented to produce masks isolating oil-affected areas (ground truth labels).
-2. Segmented RGB images and raw IR images are preprocessed (pixel values rescaled to 0–1).
-3. `ImageDataGenerator` applies augmentation (rescaling, shearing, zooming, horizontal flip, width/height shifting).
-4. `flow_from_directory` loads images and splits them into training and validation sets via `validation_split`.
-5. The model is trained with backpropagation, validated each epoch, and stopped early if loss stops improving.
-
-### Inference
-
-The trained model is deployed on a low-power inference device optimized for GPU computation, enabling real-time segmentation and detection of oil spills in new imagery.
-
-## Results
-
-- Training and validation accuracy increase and stabilize after roughly 20 epochs, indicating good convergence and generalization.
-- Training and validation loss decrease steadily, with the gap between them used to monitor overfitting.
-- Confusion matrix analysis is used to assess true/false positives and negatives on the test set.
-
-## Tech Stack
-
-- Python
-- TensorFlow / Keras
-- scikit-learn (test accuracy evaluation)
-- NumPy, Matplotlib (data handling and visualization)
-
-## Getting Started
-
-### Prerequisites
-
-```bash
-pip install tensorflow scikit-learn numpy matplotlib
+```sh
+python evaluate.py
+python -m unittest -v
 ```
 
-### Dataset Structure
+## Original experiment
 
-Organize your images so `flow_from_directory` can load them by class:
+The notebook defines a CNN with 200 × 200 RGB inputs, three convolution and pooling stages, dropout and a 128-unit dense layer. It uses augmented training images and an 80/20 training and validation split. The saved evaluation references `X_test` and `y_test` without defining them. The original images, class mapping and trained weights are unavailable, so the independence of the 235 samples is unknown.
 
+## Run a new experiment
+
+The revised workflow keeps the convolutional architecture and uses a two-class softmax output. It weights classes by inverse frequency in the training split, selects weights using validation loss and pairs predictions with labels from the same test batch. These changes have yet to be evaluated on real spill images.
+
+On Linux with Python 3.12, run the synthetic check first. It trains for one epoch on random pixels and verifies the output files and class counts.
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python smoke_test.py
 ```
-base_dir/
-├── oil_spill/
-│   ├── image1.jpg
-│   └── ...
-└── no_spill/
-    ├── image1.jpg
-    └── ...
+
+For real data, place labelled images in all six folders below. Keep images from the same scene, including crops and augmented copies, together in one split to prevent leakage.
+
+| Split | Class 0 | Class 1 |
+| --- | --- | --- |
+| Training | `data/train/no_spill/` | `data/train/spill/` |
+| Validation | `data/validation/no_spill/` | `data/validation/spill/` |
+| Test | `data/test/no_spill/` | `data/test/spill/` |
+
+This label order applies only to the new script. Reserve the test split for the final evaluation.
+
+```sh
+python train.py data --epochs 30 --output runs/experiment-01
 ```
 
-### Usage
+Choose a fresh output directory for each run. It will contain the saved model (`model.keras`), loss history (`history.csv`) and test metrics (`test.json`). Check spill recall alongside precision to see how many spills were missed and how often a spill alert was correct.
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/<your-username>/<repo-name>.git
-   cd <repo-name>
-   ```
-2. Place your dataset in `base_dir/` following the structure above.
-3. Run training:
-   ```bash
-   python train.py
-   ```
-4. Run inference on new images:
-   ```bash
-   python predict.py --image path/to/image.jpg
-   ```
+## Original coursework
 
-## Authors
-
-- **Markand Joshi** — Electronics & Communication Department, Nirma University
-- **Rudra Malaviya** — Electronics & Communication Department, Nirma University
-
-## License
-
-This project is released under the MIT License. See the `LICENSE` file for details.
+Markand Joshi and Rudra Malaviya, Electronics & Communication Department, Nirma University.
